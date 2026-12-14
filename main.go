@@ -3,9 +3,9 @@ package main
 /*
 #include "cabi.h"
 
-extern int tosunPluginCall(char*, uint8_t*, size_t, tosun_buffer*);
-extern void tosunPluginFree(void*, size_t);
-extern void tosunPluginShutdown(void);
+extern int ayPluginCall(char*, uint8_t*, size_t, ay_buffer*);
+extern void ayPluginFree(void*, size_t);
+extern void ayPluginShutdown(void);
 */
 import "C"
 
@@ -14,7 +14,7 @@ import (
 	"errors"
 	"unsafe"
 
-	"github.com/tanguc/tosun-gateway/sdk/pluginabi"
+	"github.com/tanguc/ay-gateway/sdk/pluginabi"
 )
 
 // cgo's C.GoBytes takes a signed C int
@@ -22,21 +22,21 @@ const maxRPCBytes = (1 << 31) - 1
 
 func main() {}
 
-//export tosun_plugin_init
-func tosun_plugin_init(host *C.tosun_host_api, plugin *C.tosun_plugin_api) C.int {
+//export ay_plugin_init
+func ay_plugin_init(host *C.ay_host_api, plugin *C.ay_plugin_api) C.int {
 	if host == nil || host.abi_version != C.uint32_t(pluginabi.ABIVersion) || plugin == nil {
 		return 1
 	}
 	storeHost(host)
 	plugin.abi_version = C.uint32_t(pluginabi.ABIVersion)
-	plugin.call = C.tosun_plugin_call_fn(C.tosunPluginCall)
-	plugin.free_buffer = C.tosun_plugin_free_fn(C.tosunPluginFree)
-	plugin.shutdown = C.tosun_plugin_shutdown_fn(C.tosunPluginShutdown)
+	plugin.call = C.ay_plugin_call_fn(C.ayPluginCall)
+	plugin.free_buffer = C.ay_plugin_free_fn(C.ayPluginFree)
+	plugin.shutdown = C.ay_plugin_shutdown_fn(C.ayPluginShutdown)
 	return 0
 }
 
-//export tosunPluginCall
-func tosunPluginCall(method *C.char, request *C.uint8_t, size C.size_t, response *C.tosun_buffer) (result C.int) {
+//export ayPluginCall
+func ayPluginCall(method *C.char, request *C.uint8_t, size C.size_t, response *C.ay_buffer) (result C.int) {
 	if response == nil {
 		return 1
 	}
@@ -74,15 +74,15 @@ func tosunPluginCall(method *C.char, request *C.uint8_t, size C.size_t, response
 	return 0
 }
 
-//export tosunPluginFree
-func tosunPluginFree(ptr unsafe.Pointer, _ C.size_t) {
+//export ayPluginFree
+func ayPluginFree(ptr unsafe.Pointer, _ C.size_t) {
 	if ptr != nil {
 		C.free(ptr)
 	}
 }
 
-//export tosunPluginShutdown
-func tosunPluginShutdown() {
+//export ayPluginShutdown
+func ayPluginShutdown() {
 	defer func() { _ = recover() }()
 	_, _ = runtimePlugin.handle(pluginabi.MethodPluginShutdown, nil)
 }
@@ -98,7 +98,7 @@ func failure(err error) []byte {
 	return raw
 }
 
-func writeResponse(response *C.tosun_buffer, raw []byte) bool {
+func writeResponse(response *C.ay_buffer, raw []byte) bool {
 	if response == nil || len(raw) == 0 {
 		return false
 	}

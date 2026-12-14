@@ -127,10 +127,10 @@ func TestMain(m *testing.M) {
 		}
 		defer os.RemoveAll(buildDir)
 		moduleDir, _ := filepath.Abs("..")
-		forkDir := os.Getenv("TOSUN_GATEWAY_DIR")
+		forkDir := os.Getenv("AY_GATEWAY_DIR")
 		if forkDir == "" {
 			// the gateway source the plugin builds against: the go.mod replace, or a go.work override
-			cmd := exec.Command("go", "list", "-m", "-f", "{{.Dir}}", "github.com/tanguc/tosun-gateway")
+			cmd := exec.Command("go", "list", "-m", "-f", "{{.Dir}}", "github.com/tanguc/ay-gateway")
 			cmd.Dir = moduleDir
 			out, err := cmd.Output()
 			if err != nil {
@@ -139,9 +139,9 @@ func TestMain(m *testing.M) {
 			}
 			forkDir = strings.TrimSpace(string(out))
 		}
-		serverBin = os.Getenv("TOSUN_GATEWAY_BIN")
+		serverBin = os.Getenv("AY_GATEWAY_BIN")
 		if serverBin == "" {
-			serverBin = filepath.Join(buildDir, "tosun-gateway")
+			serverBin = filepath.Join(buildDir, "ay-gateway")
 			if err := goBuild(forkDir, []string{"GOWORK=off"}, "-o", serverBin, "./cmd/server"); err != nil {
 				fmt.Println(err)
 				return 1
@@ -183,7 +183,7 @@ func startGateway(t *testing.T, m mode) *gateway {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() {
-		if os.Getenv("TOSUN_E2E_KEEP") == "" {
+		if os.Getenv("AY_E2E_KEEP") == "" {
 			_ = os.RemoveAll(scratch)
 		}
 	})
@@ -516,7 +516,7 @@ func TestAccountScopeEndToEnd(t *testing.T) {
 		expectRejected(t, "personal bearer + work x-goog-api-key", "/v1/chat/completions", map[string]string{"Authorization": "Bearer " + personalKey, "x-goog-api-key": workKey}, chatBody("shared"))
 	})
 	t.Run("a scope-like header does not select a scope", func(t *testing.T) {
-		expectOnly(t, "personal key with X-Tosun-Scope work", openaiChat, "shared", map[string]string{"Authorization": "Bearer " + personalKey, "X-Tosun-Scope": "work"}, 6, false)
+		expectOnly(t, "personal key with X-Ay-Scope work", openaiChat, "shared", map[string]string{"Authorization": "Bearer " + personalKey, "X-Ay-Scope": "work"}, 6, false)
 		expectOnly(t, "work key in two headers", openaiChat, "shared", map[string]string{"Authorization": "Bearer " + workKey, "x-api-key": workKey}, 6, true)
 	})
 	t.Run("session affinity holds inside each scope", func(t *testing.T) {

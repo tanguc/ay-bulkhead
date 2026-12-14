@@ -8,8 +8,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/tanguc/tosun-gateway/sdk/pluginabi"
-	"github.com/tanguc/tosun-gateway/sdk/pluginapi"
+	"github.com/tanguc/ay-gateway/sdk/pluginabi"
+	"github.com/tanguc/ay-gateway/sdk/pluginapi"
 )
 
 // schema 11 is the fork's contract with ExcludeCandidates filtering and
@@ -87,7 +87,7 @@ func pluginRegistration() registration {
 			Author:  "tanguc",
 			// the host refuses registrations without a repository URL; it is
 			// metadata only and never fetched
-			GitHubRepository: "https://github.com/tanguc/tosun-bulkhead",
+			GitHubRepository: "https://github.com/tanguc/ay-bulkhead",
 			ConfigFields: []pluginapi.ConfigField{
 				{Name: "scopes", Type: pluginapi.ConfigFieldTypeObject, Description: "Scope name to credential ID globs and client key SHA-256 hashes."},
 				{Name: "default_scope", Type: pluginapi.ConfigFieldTypeString, Description: "Scope for credentials and requests that match no listed scope."},

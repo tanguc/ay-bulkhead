@@ -79,7 +79,7 @@ func bearer(k string) map[string][]string {
 
 func TestCallerScopeMatchesHostFormula(t *testing.T) {
 	// value produced by the host's session.CallerScope("sk-client-work-0001")
-	sum := sha256.Sum256([]byte("tosun-gateway:caller-scope:v1\x00" + workKey))
+	sum := sha256.Sum256([]byte("ay-gateway:caller-scope:v1\x00" + workKey))
 	if got := callerScope("  " + workKey + " "); got != hex.EncodeToString(sum[:]) {
 		t.Fatalf("callerScope = %s", got)
 	}
@@ -113,7 +113,7 @@ func TestPersonalRequestNeverGetsWorkCandidate(t *testing.T) {
 		"unlisted x-api-key":           {map[string][]string{"X-Api-Key": {personalKey}}, callerScope(personalKey)},
 		"no host identity, no key":     {nil, ""},
 		"no host identity, unlisted":   {bearer(otherKey), ""},
-		"scope-like header is ignored": {map[string][]string{"Authorization": {"Bearer " + otherKey}, "X-Tosun-Scope": {"work"}}, callerScope(otherKey)},
+		"scope-like header is ignored": {map[string][]string{"Authorization": {"Bearer " + otherKey}, "X-Ay-Scope": {"work"}}, callerScope(otherKey)},
 	}
 	for name, c := range cases {
 		d := p.decide(c.headers, c.principal, allCandidateIDs, false)
@@ -263,7 +263,7 @@ func TestInvalidConfigs(t *testing.T) {
 		"empty":           ``,
 		"not yaml":        `scopes: [`,
 		"unknown field":   baseConfig() + "extra: 1\n",
-		"tag_header gone": baseConfig() + "tag_header: X-Tosun-Scope\n",
+		"tag_header gone": baseConfig() + "tag_header: X-Ay-Scope\n",
 		"two documents":   baseConfig() + "---\ndefault_scope: x\n",
 		"no default":      "scopes:\n  work:\n    credentials: [\"a\"]\n",
 		"bad default":     "scopes:\n  work:\n    credentials: [\"a\"]\ndefault_scope: Personal\n",

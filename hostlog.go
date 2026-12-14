@@ -12,17 +12,17 @@ import (
 	"sync/atomic"
 	"unsafe"
 
-	"github.com/tanguc/tosun-gateway/sdk/pluginabi"
+	"github.com/tanguc/ay-gateway/sdk/pluginabi"
 )
 
-// copy of the host API table handed to tosun_plugin_init, in C memory
-var hostAPI atomic.Pointer[C.tosun_host_api]
+// copy of the host API table handed to ay_plugin_init, in C memory
+var hostAPI atomic.Pointer[C.ay_host_api]
 
-func storeHost(host *C.tosun_host_api) {
+func storeHost(host *C.ay_host_api) {
 	if host == nil {
 		return
 	}
-	copied := (*C.tosun_host_api)(C.malloc(C.size_t(unsafe.Sizeof(C.tosun_host_api{}))))
+	copied := (*C.ay_host_api)(C.malloc(C.size_t(unsafe.Sizeof(C.ay_host_api{}))))
 	if copied == nil {
 		return
 	}
@@ -62,13 +62,13 @@ func callHost(method string, request []byte) bool {
 		cReq = C.CBytes(request)
 		defer C.free(cReq)
 	}
-	var resp C.tosun_buffer
-	rc := C.tosun_host_call(host, cMethod, (*C.uint8_t)(cReq), C.size_t(len(request)), &resp)
+	var resp C.ay_buffer
+	rc := C.ay_host_call(host, cMethod, (*C.uint8_t)(cReq), C.size_t(len(request)), &resp)
 	okEnvelope := false
 	if resp.ptr != nil {
 		var env pluginabi.Envelope
 		okEnvelope = json.Unmarshal(C.GoBytes(resp.ptr, C.int(resp.len)), &env) == nil && env.OK
-		C.tosun_host_free(host, resp.ptr, resp.len)
+		C.ay_host_free(host, resp.ptr, resp.len)
 	}
 	return rc == 0 && (okEnvelope || resp.ptr == nil)
 }

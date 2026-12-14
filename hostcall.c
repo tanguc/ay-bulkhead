@@ -2,14 +2,14 @@
 
 // cgo cannot call C function pointers directly, so host callbacks go through here
 
-int tosun_host_call(const tosun_host_api* host, const char* method, const uint8_t* request, size_t request_len, tosun_buffer* response) {
+int ay_host_call(const ay_host_api* host, const char* method, const uint8_t* request, size_t request_len, ay_buffer* response) {
 	if (host == NULL || host->call == NULL || host->host_ctx == NULL) {
 		return 1;
 	}
 	return host->call(host->host_ctx, method, request, request_len, response);
 }
 
-void tosun_host_free(const tosun_host_api* host, void* ptr, size_t len) {
+void ay_host_free(const ay_host_api* host, void* ptr, size_t len) {
 	if (host == NULL || host->free_buffer == NULL || ptr == NULL) {
 		return;
 	}

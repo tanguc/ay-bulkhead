@@ -9,8 +9,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/tanguc/tosun-gateway/sdk/pluginabi"
-	"github.com/tanguc/tosun-gateway/sdk/pluginapi"
+	"github.com/tanguc/ay-gateway/sdk/pluginabi"
+	"github.com/tanguc/ay-gateway/sdk/pluginapi"
 )
 
 type logLine struct {
@@ -227,8 +227,8 @@ func TestLogsCarryNoSecrets(t *testing.T) {
 	p, c := registered(t)
 	secretTag := "tag-value-that-must-not-appear"
 	reqs := [][]byte{
-		pickReq(map[string][]string{"Authorization": {"Bearer " + otherKey}, "X-Api-Key": {workKey}, "X-Tosun-Scope": {secretTag}}, allCandidateIDs...),
-		pickReqAs(map[string][]string{"X-Tosun-Scope": {secretTag}}, callerScope(workKey), allCandidateIDs...),
+		pickReq(map[string][]string{"Authorization": {"Bearer " + otherKey}, "X-Api-Key": {workKey}, "X-Ay-Scope": {secretTag}}, allCandidateIDs...),
+		pickReqAs(map[string][]string{"X-Ay-Scope": {secretTag}}, callerScope(workKey), allCandidateIDs...),
 	}
 	for _, r := range reqs {
 		if _, err := p.handle(pluginabi.MethodSchedulerPick, r); err != nil {
