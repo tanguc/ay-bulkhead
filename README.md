@@ -1,15 +1,15 @@
-# tosun-bulkhead
+# ay-bulkhead
 
-Keeps two sets of AI accounts apart inside one gateway. If you run your personal subscriptions and a client's accounts behind the same [tosun-gateway](https://github.com/tanguc/tosun-gateway), tosun-bulkhead makes sure a request from one side is never served by the other side's credentials: personal work never burns the client's quota, and the client's prompts never reach your personal accounts.
+Keeps two sets of AI accounts apart inside one gateway. If you run your personal subscriptions and a client's accounts behind the same [ay-gateway](https://github.com/tanguc/ay-gateway), ay-bulkhead makes sure a request from one side is never served by the other side's credentials: personal work never burns the client's quota, and the client's prompts never reach your personal accounts.
 
 It is a gateway scheduler plugin. In the gateway config it registers as `account-scope`.
 
-## The tosun stack
+## AyStack
 
-- [tosun-gateway](https://github.com/tanguc/tosun-gateway): one local endpoint for all your AI providers
-- [tosun-bar](https://github.com/tanguc/tosun-bar): menu bar usage and quotas across every account
-- [tosun-logbook](https://github.com/tanguc/tosun-logbook): durable archive of every request and response
-- [tosun-bulkhead](https://github.com/tanguc/tosun-bulkhead): keeps one set of accounts sealed off from another inside a gateway
+- [ay-gateway](https://github.com/tanguc/ay-gateway): one local endpoint for all your AI providers
+- [AyBar](https://github.com/tanguc/aybar): menu bar usage and quotas across every account
+- [ay-logbook](https://github.com/tanguc/ay-logbook): durable archive of every request and response
+- [ay-bulkhead](https://github.com/tanguc/ay-bulkhead): keeps one set of accounts sealed off from another inside a gateway
 
 ## How it works
 
@@ -17,7 +17,7 @@ Every credential belongs to a scope, chosen by file-name globs. Every request be
 
 ## Requirements
 
-tosun-gateway 0.1.0 or later. The plugin relies on two gateway features: `plugins.require`, which stops the gateway from serving without the plugin, and exclusions that survive a cooldown ending while the plugin decides.
+ay-gateway 0.2.0 or later. The plugin relies on two gateway features: `plugins.require`, which stops the gateway from serving without the plugin, and exclusions that survive a cooldown ending while the plugin decides.
 
 ## Install
 
@@ -118,10 +118,10 @@ go vet ./... && go test -race ./...    # unit tests
 go test -tags e2e ./e2e                # end to end, macOS only (sandbox-exec)
 ```
 
-`go.mod` pins tosun-gateway at a released version, so the plugin compiles against the scheduler contract the gateway runs. To build against an unreleased gateway checkout, add a `go.work` with a `replace` pointing at it.
+`go.mod` pins ay-gateway at a released version, so the plugin compiles against the scheduler contract the gateway runs. To build against an unreleased gateway checkout, add a `go.work` with a `replace` pointing at it.
 
-The end-to-end test (`e2e/`, build tag `e2e`) builds the gateway once from the source Go resolves for this module (override with `TOSUN_GATEWAY_DIR`, or pass a built `TOSUN_GATEWAY_BIN`) along with the plugin. It runs each gateway under `/tmp/cas*` with a scratch `HOME`, a random port, `-local-model`, and `sandbox-exec` denying all outbound traffic except localhost. Five `openai-compatibility` providers point at a mock upstream in the test process that records which provider path and upstream key each request hit. Two default-scope providers serve the same bare model ID, so a pinned key must reach only its pinned provider while the unpinned key reaches both, and a pin whose globs match nothing must get `auth_not_found` without reaching an upstream. Besides the isolation checks it runs a gateway without the plugin, which must cross scopes so the checks cannot pass by accident; gateways whose required plugin is a broken file or refuses its config, which must exit without serving; and a gateway whose plugin is disabled by a config reload, which must answer 503 without reaching an upstream. Every process is killed in cleanup and checked with `pgrep`. `TOSUN_E2E_KEEP=1` keeps the scratch directories.
+The end-to-end test (`e2e/`, build tag `e2e`) builds the gateway once from the source Go resolves for this module (override with `AY_GATEWAY_DIR`, or pass a built `AY_GATEWAY_BIN`) along with the plugin. It runs each gateway under `/tmp/cas*` with a scratch `HOME`, a random port, `-local-model`, and `sandbox-exec` denying all outbound traffic except localhost. Five `openai-compatibility` providers point at a mock upstream in the test process that records which provider path and upstream key each request hit. Two default-scope providers serve the same bare model ID, so a pinned key must reach only its pinned provider while the unpinned key reaches both, and a pin whose globs match nothing must get `auth_not_found` without reaching an upstream. Besides the isolation checks it runs a gateway without the plugin, which must cross scopes so the checks cannot pass by accident; gateways whose required plugin is a broken file or refuses its config, which must exit without serving; and a gateway whose plugin is disabled by a config reload, which must answer 503 without reaching an upstream. Every process is killed in cleanup and checked with `pgrep`. `AY_E2E_KEEP=1` keeps the scratch directories.
 
 ## Versioning
 
-Semantic versioning, starting at 0.1.0. Each release names the minimum tosun-gateway version it needs. The current version is 0.2.0, which adds pins and needs tosun-gateway 0.1.0 or later.
+Semantic versioning, starting at 0.1.0. Each release names the minimum ay-gateway version it needs. The current version is 0.2.0, which adds pins. Builds from this source need ay-gateway 0.2.0 or later, which loads plugins through `ay_plugin_init`.
