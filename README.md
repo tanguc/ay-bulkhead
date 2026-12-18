@@ -70,6 +70,7 @@ A pin binds client keys to a subset of one scope's credentials. Whatever model I
 - A pin whose globs match no credential leaves nothing to select: the gateway answers `auth_not_found`. There is no fallback to the unpinned scope.
 - `credentials` and `client_keys_sha256` are required and non-empty; globs follow the scope rules. A key hash belongs to one scope or one pin, never both and never two pins.
 - Pin names follow the scope name rules and cannot reuse a scope name, `default_scope` included. A `scope` that names no known scope makes the config invalid.
+- `shared` (optional, only on a pin whose `scope` is not the default scope): globs of default-scope credentials the pin may also use. They stay available to unpinned keys. Use it when a pin's own scope holds credentials no other key may reach (an account's API key) and the same account also has a login that unpinned keys keep using. A shared glob never reaches a credential of a third scope.
 
 ## Classification
 

@@ -639,3 +639,55 @@ func TestSummaryListsPins(t *testing.T) {
 		t.Fatalf("summary without pins %+v", s)
 	}
 }
+
+func TestPinSharesListedDefaultCredentials(t *testing.T) {
+	// the gmail case: a console key held in its own scope, plus the account's
+	// subscription login that stays in the default scope for unpinned keys
+	cfg := `scopes:
+  work:
+    credentials: ["claude-*@work.example.json", "copilot-*.json"]
+    client_keys_sha256: ["` + keyHash(workKey) + `"]
+  console:
+    credentials: ["claude:apikey:0123456789ab", "claude:apikey:ffffffffffff"]
+default_scope: personal
+pins:
+  team-a:
+    scope: console
+    credentials: ["claude:apikey:0123456789ab"]
+    shared: ["claude-77aa00-*", "copilot-*.json"]
+    client_keys_sha256: ["` + keyHash(teamKey) + `"]
+`
+	p := mustPolicy(t, cfg)
+	ids := append(slices.Clone(allCandidateIDs), "claude:apikey:ffffffffffff")
+	d := p.decide(bearer(teamKey), callerScope(teamKey), ids, false)
+	// the shared glob also matches a work credential, which stays excluded
+	if got := allowed(d, ids); d.reject != "" || !slices.Equal(got, []string{personalClaude, personalAPIKey}) {
+		t.Fatalf("pinned: allowed %v reject %q", got, d.reject)
+	}
+	// unpinned keys keep the shared login and never reach the console scope
+	d = p.decide(bearer(otherKey), callerScope(otherKey), ids, false)
+	got := allowed(d, ids)
+	if !slices.Contains(got, personalClaude) || slices.Contains(got, "claude:apikey:ffffffffffff") {
+		t.Fatalf("unpinned: allowed %v", got)
+	}
+	if slices.Contains(got, personalAPIKey) {
+		t.Fatalf("unpinned key reached the console scope: %v", got)
+	}
+}
+
+func TestPinSharedConfigs(t *testing.T) {
+	h := keyHash(laptopKey)
+	keys := "    client_keys_sha256: [\"" + h + "\"]\n"
+	inWork := "  laptop:\n    scope: work\n    credentials: [\"copilot-*.json\"]\n"
+	mustPolicy(t, baseConfig()+"pins:\n"+inWork+"    shared: [\"claude-*\"]\n"+keys)
+	bad := map[string]string{
+		"shared on a default-scope pin": baseConfig() + "pins:\n  laptop:\n    credentials: [\"claude-*\"]\n    shared: [\"codex-*\"]\n" + keys,
+		"empty shared glob":             baseConfig() + "pins:\n" + inWork + "    shared: [\" \"]\n" + keys,
+		"bad shared glob":               baseConfig() + "pins:\n" + inWork + "    shared: [\"claude-[\"]\n" + keys,
+	}
+	for name, cfg := range bad {
+		if _, err := parsePolicy([]byte(cfg)); err == nil {
+			t.Errorf("%s: accepted", name)
+		}
+	}
+}

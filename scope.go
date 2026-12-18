@@ -47,6 +47,9 @@ type rawPin struct {
 	Scope            string   `yaml:"scope"`
 	Credentials      []string `yaml:"credentials"`
 	ClientKeysSHA256 []string `yaml:"client_keys_sha256"`
+	// Shared lists default-scope credentials a pin of another scope may also
+	// use, e.g. a subscription login that stays available to unpinned keys
+	Shared []string `yaml:"shared"`
 }
 
 type scopeRule struct {
@@ -55,8 +58,9 @@ type scopeRule struct {
 }
 
 type pinRule struct {
-	scope string
-	globs []string
+	scope  string
+	globs  []string
+	shared []string
 }
 
 // placement is where a client key puts a request: a scope, and a pin inside
@@ -199,6 +203,19 @@ func (p *policy) parsePins(raw map[string]rawPin) error {
 			}
 			rule.globs = append(rule.globs, glob)
 		}
+		if len(pin.Shared) > 0 && rule.scope == p.defaultScope {
+			return fmt.Errorf("pin %q is in the default scope and cannot list shared credentials", name)
+		}
+		for _, glob := range pin.Shared {
+			glob = strings.TrimSpace(glob)
+			if glob == "" {
+				return fmt.Errorf("pin %q has an empty shared glob", name)
+			}
+			if _, err := path.Match(glob, ""); err != nil {
+				return fmt.Errorf("pin %q has an invalid shared glob", name)
+			}
+			rule.shared = append(rule.shared, glob)
+		}
 		for _, h := range pin.ClientKeysSHA256 {
 			sum, err := decodeKeyHash(h)
 			if err != nil {
@@ -258,6 +275,20 @@ func (p *policy) pinAllows(pin, id string) bool {
 		return true
 	}
 	for _, glob := range p.pins[pin].globs {
+		if ok, _ := path.Match(glob, id); ok {
+			return true
+		}
+	}
+	return false
+}
+
+// pinShares reports whether a default-scope candidate matches one of the
+// pin's shared globs
+func (p *policy) pinShares(pin, id string) bool {
+	if pin == "" {
+		return false
+	}
+	for _, glob := range p.pins[pin].shared {
 		if ok, _ := path.Match(glob, id); ok {
 			return true
 		}
@@ -445,6 +476,10 @@ func (p *policy) decide(headers map[string][]string, principal string, candidate
 		} else if s == place.scope && p.pinAllows(place.pin, id) {
 			// a pin only narrows: a candidate of another scope stays excluded
 			// even when a pin glob matches it
+			continue
+		} else if s == p.defaultScope && p.pinShares(place.pin, id) {
+			// listed by name: a default-scope credential the pin shares with
+			// unpinned keys
 			continue
 		}
 		// the host drops blank IDs from the exclusion set and compares the
