@@ -1,2 +1,6 @@
 bin/
 /ay-bulkhead
+*.dylib
+*.so
+account-scope.h
+/tosun-bulkhead
