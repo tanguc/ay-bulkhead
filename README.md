@@ -25,19 +25,21 @@ Every credential belongs to a scope, chosen by file-name globs. Every request be
 
 ## Install on macOS
 
-There are no release assets for the plugin yet, so you build it from source. Everything stays under your home directory.
+Everything stays under your home directory. The easiest way is the ay-shipyard installer (`--components gateway,bulkhead`), which downloads both releases and checks them. By hand, take a release or build from source.
+
+Each [release](https://github.com/tanguc/ay-bulkhead/releases) has `ay-bulkhead_<version>_darwin_<arch>.tar.gz` (arch `aarch64` or `amd64`) holding `account-scope.dylib`, a `checksums.txt`, and a `compat.txt` naming the ay-gateway version it was built against (`gateway=0.2.1`). Install that exact gateway version: a plugin built against another one is refused. The release dylib is ad-hoc signed, not notarized, so steps 2 and 3 below are only for a source build.
 
 ### 1. ay-gateway
 
-Skip this if 0.2.0 or later is already installed. From the release archive (use `darwin_amd64` on an Intel Mac):
+Skip this if the version in the plugin's `compat.txt` (0.2.1 for a source build of `main`) is already installed. From the release archive (use `darwin_amd64` on an Intel Mac):
 
 ```sh
 mkdir -p ~/.local/bin
 cd "$(mktemp -d)"
-curl -fsSLO https://github.com/tanguc/ay-gateway/releases/download/v0.2.0/ay-gateway_0.2.0_darwin_aarch64.tar.gz
-curl -fsSLO https://github.com/tanguc/ay-gateway/releases/download/v0.2.0/checksums.txt
+curl -fsSLO https://github.com/tanguc/ay-gateway/releases/download/v0.2.1/ay-gateway_0.2.1_darwin_aarch64.tar.gz
+curl -fsSLO https://github.com/tanguc/ay-gateway/releases/download/v0.2.1/checksums.txt
 grep darwin_aarch64 checksums.txt | shasum -a 256 -c -
-tar -xzf ay-gateway_0.2.0_darwin_aarch64.tar.gz ay-gateway
+tar -xzf ay-gateway_0.2.1_darwin_aarch64.tar.gz ay-gateway
 mv ay-gateway ~/.local/bin/ay-gateway
 ```
 
@@ -45,7 +47,7 @@ Or from source, which takes about 20 seconds:
 
 ```sh
 cd "$(mktemp -d)"
-git clone --depth 1 --branch v0.2.0 https://github.com/tanguc/ay-gateway.git
+git clone --depth 1 --branch v0.2.1 https://github.com/tanguc/ay-gateway.git
 cd ay-gateway
 CGO_ENABLED=1 go build -trimpath -o ~/.local/bin/ay-gateway ./cmd/server
 ```
@@ -390,4 +392,4 @@ Cooldown errors and `/v1/models` still describe the other scope's models and coo
 
 ## Versioning
 
-Semantic versioning, starting at 0.1.0. Each release names the minimum ay-gateway version it needs. The current version is 0.2.0, which adds pins. Builds from this source need ay-gateway 0.2.0 or later, which loads plugins through `ay_plugin_init`.
+Semantic versioning, cut automatically on every push to `main` with a `fix:` (patch) or `feat:` (minor) commit. A daily job rebuilds and releases the plugin when ay-gateway publishes a new version, and `compat.txt` in each release names the gateway version it was built against. Builds from this source need ay-gateway 0.2.0 or later, which loads plugins through `ay_plugin_init`.
