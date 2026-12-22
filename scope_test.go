@@ -691,3 +691,97 @@ func TestPinSharedConfigs(t *testing.T) {
 		}
 	}
 }
+
+const (
+	acctAKey = "sk-client-acct-a-0001"
+	acctBKey = "sk-client-acct-b-0001"
+)
+
+// pinsOnlyConfig has default_scope and pins, no other scope
+func pinsOnlyConfig() string {
+	return `default_scope: personal
+pins:
+  acct-a:
+    credentials: ["claude-a*"]
+    client_keys_sha256: ["` + keyHash(acctAKey) + `"]
+  acct-b:
+    credentials: ["claude-b*", "codex-*"]
+    client_keys_sha256: ["` + keyHash(acctBKey) + `"]
+`
+}
+
+func TestPinsOnlyConfigSelection(t *testing.T) {
+	p := mustPolicy(t, pinsOnlyConfig())
+	ids := []string{"claude-a1.json", "claude-a2.json", "claude-b1.json", "codex-x.json", "gemini-z.json"}
+	cases := []struct {
+		name, key, pin string
+		want           []string
+	}{
+		{"pin a", acctAKey, "acct-a", []string{"claude-a1.json", "claude-a2.json"}},
+		{"pin b", acctBKey, "acct-b", []string{"claude-b1.json", "codex-x.json"}},
+		{"unpinned listed nowhere", otherKey, "", ids},
+	}
+	for _, c := range cases {
+		for _, pr := range []string{callerScope(c.key), ""} {
+			d := p.decide(bearer(c.key), pr, ids, false)
+			if d.reject != "" || d.scope != "personal" || d.pin != c.pin {
+				t.Fatalf("%s (principal %t): scope %q pin %q reject %q", c.name, pr != "", d.scope, d.pin, d.reject)
+			}
+			if got := allowed(d, ids); !slices.Equal(got, c.want) {
+				t.Fatalf("%s (principal %t): allowed %v", c.name, pr != "", got)
+			}
+		}
+	}
+	// no key at all stays the default scope, unpinned
+	if d := p.decide(nil, "", ids, false); d.pin != "" || len(d.exclude) != 0 {
+		t.Fatalf("no key: %+v", d)
+	}
+	// two pins in one request are still doubtful
+	both := map[string][]string{"Authorization": {"Bearer " + acctAKey}, "X-Api-Key": {acctBKey}}
+	if d := p.decide(both, callerScope(acctAKey), ids, false); d.reject != rejectUnplaceable {
+		t.Fatalf("two pins: %+v", d)
+	}
+}
+
+func TestPinsOnlyConfigs(t *testing.T) {
+	a, b := keyHash(acctAKey), keyHash(acctBKey)
+	for name, cfg := range map[string]string{
+		"pins only":               pinsOnlyConfig(),
+		"pin names default scope": "default_scope: personal\npins:\n  acct-a:\n    scope: personal\n    credentials: [\"claude-*\"]\n    client_keys_sha256: [\"" + a + "\"]\n",
+		"with host fields":        "enabled: true\npriority: 1\n" + pinsOnlyConfig(),
+	} {
+		if _, err := parsePolicy([]byte(cfg)); err != nil {
+			t.Errorf("%s: %v", name, err)
+		}
+	}
+	s := mustPolicy(t, pinsOnlyConfig()).summary()
+	if !slices.Equal(s["scopes"].([]string), []string{"personal"}) || !slices.Equal(s["pins"].([]string), []string{"acct-a", "acct-b"}) || s["client_keys"] != 2 {
+		t.Fatalf("summary %+v", s)
+	}
+
+	creds := "    credentials: [\"claude-*\"]\n"
+	keys := "    client_keys_sha256: [\"" + a + "\"]\n"
+	head := "default_scope: personal\npins:\n  acct-a:\n"
+	bad := map[string]string{
+		"no scope and no pins":      "default_scope: personal\n",
+		"empty pins map":            "default_scope: personal\npins: {}\n",
+		"default scope only":        "default_scope: personal\nscopes:\n  personal:\n    credentials: [\"claude-*\"]\n",
+		"pin of undefined scope":    head + "    scope: work\n" + creds + keys,
+		"shared in default scope":   head + creds + keys + "    shared: [\"codex-*\"]\n",
+		"pin without credentials":   head + keys,
+		"pin without keys":          head + creds,
+		"pin named like default":    "default_scope: personal\npins:\n  personal:\n" + creds + keys,
+		"same hash in two pins":     pinsOnlyConfig() + "  acct-c:\n" + creds + "    client_keys_sha256: [\"" + b + "\"]\n",
+		"bad glob in pin":           head + "    credentials: [\"claude-[\"]\n" + keys,
+		"unknown field next to pin": pinsOnlyConfig() + "extra: 1\n",
+	}
+	for name, cfg := range bad {
+		if _, err := parsePolicy([]byte(cfg)); err == nil {
+			t.Errorf("%s: accepted", name)
+		}
+	}
+	_, err := parsePolicy([]byte("default_scope: personal\n"))
+	if err == nil || !strings.Contains(err.Error(), "nothing to enforce") {
+		t.Errorf("empty shape error: %v", err)
+	}
+}
