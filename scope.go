@@ -155,8 +155,9 @@ func parsePolicy(raw []byte) (*policy, error) {
 			p.rules = append(p.rules, rule)
 		}
 	}
-	if others == 0 {
-		return nil, errors.New("at least one scope besides default_scope is required")
+	// pins alone are enough: they narrow the default scope without a second scope
+	if others == 0 && len(cfg.Pins) == 0 {
+		return nil, errors.New("nothing to enforce: define a scope besides default_scope or at least one pin")
 	}
 	if err := p.parsePins(cfg.Pins); err != nil {
 		return nil, err
