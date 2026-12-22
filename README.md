@@ -330,6 +330,8 @@ The end-to-end test (`e2e/`, build tag `e2e`) builds the gateway once from the s
 
 Scope names are lower case. Unknown fields make the config invalid.
 
+A config needs something to enforce: at least one scope besides `default_scope`, at least one pin, or both. `default_scope` plus pins is valid on its own, with no other scope. A config with neither is refused with `nothing to enforce: define a scope besides default_scope or at least one pin`. Listing the default scope under `scopes` does not count as a second scope.
+
 ## Pins
 
 A pin binds client keys to a subset of one scope's credentials. Whatever model ID the client sends, including one it picks on its own, only those credentials can serve it.
@@ -341,6 +343,21 @@ A pin binds client keys to a subset of one scope's credentials. Whatever model I
           credentials: ["claude-*@work.example.json"]
           client_keys_sha256: ["<sha256 hex of the client API key>"]
 ```
+
+The smallest config is the default scope and pins, for a gateway where every account is in one scope and a few client keys should each reach only their own accounts. Unpinned keys keep the whole default scope:
+
+```yaml
+      default_scope: personal
+      pins:
+        acct-a:
+          credentials: ["claude-a*"]
+          client_keys_sha256: ["<sha256 hex of acct-a's client key>"]
+        acct-b:
+          credentials: ["claude-b*", "codex-*"]
+          client_keys_sha256: ["<sha256 hex of acct-b's client key>"]
+```
+
+With no other scope, a pin can't name one (`scope:` must be `default_scope` or omitted) and can't use `shared`.
 
 - A request with a pin key is placed in the pin's scope as if the key were listed there. On top of the scope exclusions, every credential of that scope that matches none of the pin's globs is excluded.
 - The pin key can share a request with values in no list, such as an upstream token in `Authorization`, as long as the gateway authenticated the pin key. See Classification.
