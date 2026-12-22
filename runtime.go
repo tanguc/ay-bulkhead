@@ -19,7 +19,8 @@ const pluginSchemaVersion uint32 = 11
 // bounds a scheduler.pick payload; candidate lists and headers stay far below
 const maxPickBytes = 8 << 20
 
-const pluginVersion = "0.2.0"
+// set from the release tag with -ldflags "-X main.pluginVersion=..."; "dev" for a source build
+var pluginVersion = "dev"
 
 // logFunc receives warnings without keys, headers or bodies
 type logFunc func(level, message, callbackID string, fields map[string]any)

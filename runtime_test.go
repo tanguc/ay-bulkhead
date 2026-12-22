@@ -316,7 +316,7 @@ func TestPinPickRoundTrip(t *testing.T) {
 	var env struct {
 		Result struct{ Metadata pluginapi.Metadata }
 	}
-	if json.Unmarshal(out, &env) != nil || env.Result.Metadata.Version != "0.2.0" || !slices.ContainsFunc(env.Result.Metadata.ConfigFields, func(f pluginapi.ConfigField) bool { return f.Name == "pins" }) {
+	if json.Unmarshal(out, &env) != nil || env.Result.Metadata.Version != pluginVersion || !slices.ContainsFunc(env.Result.Metadata.ConfigFields, func(f pluginapi.ConfigField) bool { return f.Name == "pins" }) {
 		t.Fatalf("registration %s", out)
 	}
 	if !strings.Contains(c.text(), `"pins":["ghost","laptop","team-a"]`) {

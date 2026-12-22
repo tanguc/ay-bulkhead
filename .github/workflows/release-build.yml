@@ -45,7 +45,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p bin
-          CGO_ENABLED=1 go build -trimpath -buildmode=c-shared -o bin/account-scope.dylib .
+          CGO_ENABLED=1 go build -trimpath -buildmode=c-shared -ldflags "-X main.pluginVersion=${TAG#v}" -o bin/account-scope.dylib .
           codesign -s - -f bin/account-scope.dylib
           codesign --verify --verbose bin/account-scope.dylib
           lipo -archs bin/account-scope.dylib
