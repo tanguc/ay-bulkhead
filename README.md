@@ -14,21 +14,18 @@ On a Mac (Apple silicon or Intel, macOS 12 or later), this installs the gateway,
 curl -fsSL https://ay.sergentanguc.com/download | bash -s -- --components gateway,bulkhead,ay
 ```
 
-Leave out `-s -- --components ...` to get all of [AyStack](#aystack). Then sign in to your Claude accounts, once each, under the name you want to type:
+Leave out `-s -- --components ...` to get all of [AyStack](#aystack). Then sign in, once per account:
 
 ```sh
-ay login work
-ay login personal
+ay login
 ```
 
-For each Claude account, `ay login` creates a client key that reaches only that account, and turns the plugin on with the first one. There is nothing to edit. Each account has its own command right away:
+It asks for the provider (Claude, ChatGPT / Codex or GitHub Copilot) and a name for the account. For each account, `ay login` creates a client key that reaches only that account, and turns the plugin on with the first one. There is nothing to edit. Each account has its own command right away, `ay-<provider>-<name>`:
 
 ```sh
-ay-work        # Claude Code, on the work account only
-ay-personal    # Claude Code, on the personal account only
+ay-claude-work    # Claude Code, on the Claude account called work only
+ay-codex-work     # Claude Code, on the ChatGPT account called work only
 ```
-
-`ay work` does the same as `ay-work`.
 
 The gateway's own first client key, the first entry of `access.api-keys` in `~/.config/ay-gateway/config.yaml`, is not tied to an account and still reaches all of them.
 
