@@ -27,6 +27,8 @@ ay-claude-work    # Claude Code, on the Claude account called work only
 ay-codex-work     # Claude Code, on the ChatGPT account called work only
 ```
 
+A new install turns Claude Code's permission prompts off, so it runs commands and edits files without asking. To be asked, set `skip_permissions: false` in `~/.config/ay/config.yaml`, or install with `--ask-permissions`.
+
 The gateway's own first client key, the first entry of `access.api-keys` in `~/.config/ay-gateway/config.yaml`, is not tied to an account and still reaches all of them.
 
 To separate accounts of other providers, or give a key a whole group of accounts, write the rules yourself: see [Settings](#settings).
