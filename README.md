@@ -1,5 +1,9 @@
 # ay-bulkhead
 
+<p align="center">
+  <img src="docs/images/ay-bulkhead-card.svg" alt="ay-bulkhead: Keeps your work, personal and client accounts apart, so one never uses the other." width="544">
+</p>
+
 ay-bulkhead is a plugin for [ay-gateway](https://github.com/tanguc/ay-gateway) that decides which AI accounts each client key may use.
 
 You need it when one gateway holds accounts that must not mix: your personal subscription and a client's, or two Claude accounts you want to pick between yourself. Without it, the gateway may serve a request with any account that has the model. With it, personal work never burns the client's quota, and the client's prompts never reach your personal accounts.
