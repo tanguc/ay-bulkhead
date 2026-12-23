@@ -14,20 +14,23 @@ On a Mac (Apple silicon or Intel, macOS 12 or later), this installs the gateway,
 curl -fsSL https://ay.sergentanguc.com/download | bash -s -- --components gateway,bulkhead,ay
 ```
 
-Leave out `-s -- --components ...` to get all of [AyStack](#aystack). Then sign in to your Claude accounts, once each:
+Leave out `-s -- --components ...` to get all of [AyStack](#aystack). Then sign in to your Claude accounts, once each, under the name you want to type:
 
 ```sh
-ay login
+ay login work
+ay login personal
 ```
 
-For each Claude account, `ay login` creates a client key that reaches only that account, and turns the plugin on with the first one. There is nothing to edit. If you called the accounts `personal` and `acme`:
+For each Claude account, `ay login` creates a client key that reaches only that account, and turns the plugin on with the first one. There is nothing to edit. Each account has its own command right away:
 
 ```sh
-ay personal    # Claude Code, on the personal account only
-ay acme        # Claude Code, on the acme account only
+ay-work        # Claude Code, on the work account only
+ay-personal    # Claude Code, on the personal account only
 ```
 
-The gateway's own first client key, the one the installer prints, is not tied to an account and still reaches all of them.
+`ay work` does the same as `ay-work`.
+
+The gateway's own first client key, the first entry of `access.api-keys` in `~/.config/ay-gateway/config.yaml`, is not tied to an account and still reaches all of them.
 
 To separate accounts of other providers, or give a key a whole group of accounts, write the rules yourself: see [Settings](#settings).
 
