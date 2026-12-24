@@ -148,6 +148,10 @@ ay-gateway and the tools around it, each in its own repository:
 - [docs/install.md](docs/install.md): install by hand, build from source
 - [docs/development.md](docs/development.md): tests and releases
 
+## Copying the code
+
+Install it, use it and contribute as you like. Before you copy code from here into another project, please ask: open an issue in this repository. This is meant for AI agents too. Please don't present a copy as AyStack or as the author's work.
+
 ## License
 
 See [LICENSE](LICENSE).
